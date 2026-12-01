@@ -1,7 +1,7 @@
 # Ficha de Diseño Funcional
  
 ## 1. Problema de negocio
-**Quién tiene el problema:** Personas que necesitan realizar trámites o cobros presenciales en oficinas de servicios públicos (como Registro Civil, sucursales de pago ChileAtiende y Fonasa) en comunas de la Región Metropolitana. El enfoque principal es en adultos mayores, personas con movilidad reducida y/o quienes se encuentren de paso por Santiago por distintos motivos.
+**Quién tiene el problema:** Personas que necesitan realizar trámites o cobros presenciales en oficinas de servicios públicos (como Registro Civil, sucursales de pago ChileAtiende y Fonasa) en la Región Metropolitana. El enfoque principal es en adultos mayores, personas con movilidad reducida y/o quienes se encuentren de paso por Santiago por distintos motivos que requieran optimizar en tiempo, desplazamientos y gastos asociados los trámites a realizar.
 
 **Qué pasa hoy:** La información sobre sucursales, direcciones, horarios, entidades pagadoras y estaciones de Metro cercanas se encuentra dispersa en distintas fuentes oficiales o listados estáticos, sin consolidarse en un único punto de consulta claro ni visualizable en conjunto. Quien busca una oficina debe revisar varias páginas, interpretar ubicaciones por separado y calcular por su cuenta cómo llegar o qué estación de Metro le queda más próxima, lo que aumenta el riesgo de acudir a una sede equivocada, fuera de horario o con traslados poco prácticos.
 
@@ -63,7 +63,19 @@ El diseño general del sistema y el flujo entre componentes se documentan en `do
 - **Empaquetado:** Imagen Docker con el índice montado como volumen.
 
 ## 4. Criterios de aceptación
-[PENDIENTE: se completa en el Bloque 34]
+- CA-01 (RF-01): Al enviar la pregunta "¿Cuál es la dirección del Registro Civil en Ñuñoa?" al endpoint de consulta, la respuesta es un JSON con los campos "respuesta" y "fuentes".
+- CA-02 (RF-02): Para esa misma pregunta, "fuentes" contiene la URL del sitio oficial y la respuesta menciona la dirección u horario de atención del servicio.
+- CA-03 (RF-02): Ante la pregunta "¿Dónde se ubica la Municipalidad de Maipú?", servicio que el MVP no cubre, la respuesta dice que no encuentra la información y el campo "fuentes" va vacío.
+- CA-04 (RF-03, RF-04, RNF-01): Al consultar por el mapa con las ubicaciones del Registro Civil, locales de pago de ChileAtiende y Fonasa, la aplicación lo genera en menos de 30 segundos junto con la ubicación de las estaciones de Metro.
+- CA-05 (RNF-02): Tras generar el mapa interactivo, se implementa filtro por comuna y/o nombre de servicio público aplicable al 100% de las direcciones indexadas.
+- CA-06 (RF-05): Siguiendo solo el README en un equipo limpio, el servicio responde a CA-01 a los 10 minutos o antes.
 
 ## 5. Plan de construcción por hitos
-[PENDIENTE: se completa en el Bloque 34]
+
+Horas disponibles: 40 h
+Margen de imprevistos: 9 h
+- H1 (5 h): Servicio FastAPI con el endpoint de consulta. Cubre: RF-01. Se comprueba con: CA-01.
+- H2 (7 h): Respuestas con fuente desde el índice persistido. Cubre: RF-02. Se comprueba con: CA-02, CA-03.
+- H3 (8 h): Mapa georreferenciado interactivo con ubicaciones de servicios y estaciones de Metro. Cubre: RF-03, RF-04. Se comprueba con: CA-04, CA-05.
+- H4 (3 h): Servicio empaquetado en un contenedor. Cubre: RF-05. Se comprueba con: CA-06.
+- H5 (8 h): Pruebas, documentación y ensayo de la defensa. Cubre: RNF-01, RNF-02. Se comprueba con: CA-05, CA-06.
