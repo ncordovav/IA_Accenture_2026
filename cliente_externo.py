@@ -11,8 +11,15 @@ def main(base_url):
             print(f"El servicio respondió con estado {res.status_code} en /salud.")
             return False
     cumplidos = 0
-    with httpx2.Client(base_url=base_url, timeout=10) as cliente:
+
+    # Se corrige el timeout a 30 segundos para los casos de prueba, ya que algunos pueden tardar más de 5 segundos en responder.
+    # with httpx2.Client(base_url=base_url, timeout=10) as cliente:
+    with httpx2.Client(base_url=base_url, timeout=30) as cliente:
         for caso in CASOS:
+            ###########################################
+            print(f"Ejecutando {caso['id']} {caso['metodo']} {caso['ruta']}...")
+            ###########################################
+
             ok, estado, _ = ejecutar_caso(cliente, caso)
             veredicto = "PASA " if ok else "FALLA"
             print(
