@@ -1,34 +1,58 @@
-from fastapi import FastAPI
-from servicio import logica
-from servicio.esquemas import Consulta, Respuesta, ErrorRespuesta
-from servicio.errores import registrar
-from typing import Annotated
-from fastapi import FastAPI, HTTPException, Path
+"""Punto de entrada FastAPI para el servicio RAG."""
 
-app = FastAPI(
-    title="Asistente de soporte",
-    version="0.1.0",
-    description="Responde consultas sobre servicios públicos en Ñuñoa con sus fuentes.",
-)
-registrar(app)
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request, HTTPException, Path
+
+from servicio import config, logica
+from servicio.errores import registrar, registrar_manejadores_errores
+from servicio.esquemas import Consulta, Respuesta, ErrorRespuesta
+from servicio.logica import cargar_indice, responder
+
+
+from typing import Annotated
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    vectorstore, estado_indice = cargar_indice()
+    app.state.vectorstore = vectorstore
+    app.state.estado_indice = estado_indice
+    yield
+
+
+app = FastAPI(title="Servicio RAG", lifespan=lifespan)
+registrar_manejadores_errores(app)
 
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    return {"estado": "ok"}
+    modelo = "configurado" if config.modelo_configurado() else "sin clave"
+    return {
+        "estado": "ok",
+        "entorno": config.entorno(),
+        "modelo": modelo,
+    }
 
 
 @app.post(
     "/consultas",
     response_model=Respuesta,
     tags=["consultas"],
-    summary="Consultar información sobre servicios públicos en Ñuñoa",
+    summary="Consultar información sobre servicios públicos en la Región Metropolitana (Ñuñoa)",
 )
-def consultar(consulta: Consulta):
-    """Devuelve la respuesta y los documentos que la respaldan."""
-    texto, fuentes = logica.responder(consulta.pregunta)
-    return Respuesta(respuesta=texto, fuentes=fuentes)
+def consultar(payload: Consulta, request: Request) -> Respuesta:
+    resultado = responder(
+        payload.pregunta,
+        request.app.state.vectorstore,
+        request.app.state.estado_indice,
+    )
+    return Respuesta(**resultado)
 
+
+"""
+@app.get("/consultas")
+async def obtener_consultas(): ...
+"""
 
 ERRORES = {
     404: {
