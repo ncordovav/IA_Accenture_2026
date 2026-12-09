@@ -1,4 +1,84 @@
+"""Excepciones del dominio y manejadores de error para FastAPI."""
+
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 import logging
+
+
+
+class ErrorConfiguracionServicio(RuntimeError):
+    """Falta configuración obligatoria (por ejemplo, clave de API)."""
+
+
+class ErrorIndiceVectorial(RuntimeError):
+    """Fallo al inicializar, leer o consultar el índice vectorial."""
+
+
+def registrar_manejadores_errores(app: FastAPI) -> None:
+
+    @app.exception_handler(ErrorConfiguracionServicio)
+    async def manejar_error_configuracion(
+        request: Request, exc: ErrorConfiguracionServicio
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=500,
+            content={
+                "detalle": str(exc),
+                "codigo": "error_configuracion",
+            },
+        )
+
+    @app.exception_handler(ErrorIndiceVectorial)
+    async def manejar_error_indice(
+        request: Request, exc: ErrorIndiceVectorial
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detalle": str(exc),
+                "codigo": "error_indice",
+            },
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def manejar_error_validacion(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content=jsonable_encoder(
+                {
+                    "detalle": exc.errors(),
+                    "codigo": "entrada_invalida",
+                }
+            ),
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def manejar_error_http(
+        request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
+
+        if exc.status_code == 404:
+            codigo = "no_encontrado"
+        elif exc.status_code == 405:
+            codigo = "metodo_no_permitido"
+        else:
+            codigo = "error_http"
+
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "detalle": exc.detail,
+                "codigo": codigo,
+            },
+            headers=exc.headers,
+        )
+
+
 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse

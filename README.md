@@ -1,89 +1,66 @@
-# Consumir Gemini API con Python 🚀
+# Asistente de consultas sobre servicios públicos
 
-Este proyecto es una aplicación en Python diseñada para interactuar con los modelos de Inteligencia Artificial de Google Gemini. La lógica de comunicación con la API está centralizada en `consumir_gemini.py`, la cual es ejecutada y orquestada desde el punto de entrada principal del programa: `main.py`.
+Servicio que responde preguntas servicios públicos (Registro Civil y ChileAtiende) en las comunas de Ñuñoa y Providencua, con las
+fuentes que respaldan cada respuesta, y una interfaz web mínima para
+probarlo. Los datos fueron obtenidos de las fuentes oficiales de los respectivos servicios.
 
-## 🛠️ Requisitos Previos
+## Requisitos
 
-Antes de comenzar, asegúrate de tener instalado:
-* **Python 3.10** o superior.
-* Una cuenta de Google AI Studio para obtener tu clave de API (**GEMINI API KEY**).
+- Docker con Compose. Comprueba con `docker compose version`.
+- Los puertos 8000 y 8080 libres en tu equipo.
+- Opcional, para verificar: Python 3.10 o superior y las librerías de
+  `requirements-dev.txt`.
 
-## 🚀 Instalación y Configuración
+## Configuración
 
-Sigue estos pasos para clonar y preparar el entorno de desarrollo:
+1. Copia el archivo de ejemplo: `cp .env.example .env`
+2. Completa los valores en `.env`. El archivo `.env` no se sube a git.
 
-1. **Clonar el repositorio:**
-   ```bash
-   git clone https://github.com/ncordovav/IA_Accenture_2026 prueba-gate1
+- `GEMINI_API_KEY` (secreto): clave de la API de Gemini. Puede quedar
+  vacía: el servicio arranca y `/salud` dice "sin clave".
+- `ENTORNO` (configuración): `desarrollo` o `produccion`. Por omisión,
+  `desarrollo`.
 
-   cd prueba-gate1
-   ```
+GEMINI_API_KEY=
+ENTORNO=desarrollo=desarrollo
 
-2. **Crear y activar un entorno virtual (Recomendado):**
-   ```bash
-   # En Windows:
-     python -m venv venv
-     .\venv\Scripts\Activate.ps1
+## Cómo arrancar
+    docker compose up -d --build
+    
+Cuando termine, la solución queda en estas direcciones:
 
-   # En macOS/Linux:
-     python3 -m venv venv
-     source venv/bin/activate
-   ```
+- API y su documentación: http://127.0.0.1:8000/docs
+- Interfaz web: http://127.0.0.1:8080
 
-3. **Instalar las dependencias:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-   *(Nota: Asegúrate de que tu `requirements.txt` incluya `requests`,`google-genai` y `python-dotenv`).*
+## Cómo comprobar que funciona
 
-
-4. **Crear el archivo .env a partir del .env.example:**
-   crea un archivo llamado `.env` en la raíz del proyecto a partir del archivo `.env.example`.
-   ```bash
-   # En Windows:
-     Copy-Item .env.example .env
-
-   # En macOS/Linux:
-     cp .env.example .env
-   ```
-
-5. **Configurar las Variables de Entorno:**
-   añade tu API Key de Gemini al archivo `.env`: 
-   ```env
-   GEMINI_API_KEY= tu_llave_aqui
-   ```
-
-## 💻 Arquitectura del Proyecto
-
-* **`main.py`**: punto de entrada oficial de la aplicación. Maneja la interfaz de usuario (consola o argumentos), inicializa los flujos y llama a las funciones del módulo de Gemini.
-* **`consumir_gemini.py`**: módulo que contiene la lógica de integración, configuración del cliente de Google, manejo de prompts y retorno de respuestas de la API.
-* **`.env`**: archivo local oculto para guardar credenciales de forma segura (no se sube al repositorio).
-
-## 🛠️ Uso
-
-Para ejecutar la aplicación, ejecuta el script principal desde la terminal:
-
-```bash
-# En Windows:
-  python main.py
-
-# En macOS/Linux:
-  python3 main.py
+1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
+2. Abre http://127.0.0.1:8080, escribe "¿Cuál es la dirección del Registro Civil de Ñuñoa?"
+   y pulsa Preguntar: debe aparecer una respuesta con la fuente
+   `manual.pdf`.
+3. Opcional: `python verificar_stack.py` ejecuta siete comprobaciones y
+   termina con "7 de 7 comprobaciones cumplidas". Requiere instalar dependencias con archivo `requirements.txt` ubicado en la raíz del proyecto.
+```
+pip install -r requirements.txt
 ```
 
 
-## Estructura de carpetas
 
-- `src/` : contiene el código fuente del proyecto.
-- `docs/` : documentación técnica del proyecto (diagramas, decisiones de arquitectura, notas).
-- `tests/` : pruebas de código.
-- `prompts/` : banco de prompts y pruebas de consistencia.
-- `requirements.txt` : dependencias de Python de tu proyecto, para que cualquier otra persona pueda reconstruir tu entorno con un solo comando.
-- `.env.example` : plantilla de las variables de entorno, sin valores reales. 
-- `.gitignore` : archivos y carpetas que son ignorados por Git.
+## Cómo detener
+    docker compose down
+    
+## Problemas frecuentes
 
-## Registro del ensayo de instalación limpia
-- **Fecha:** 2026-10-22
-- **Encontrado:** faltaba actualizar archivo **README** y mejorar algunos manejos de errores (try/except).
-- **Corregido:** se actualizan archivos **README**, **main.py** y **consumir_gemini.py**, tras lo cual se actualiza repositorio.
-- **Resultado tras la corrección:** el proyecto corre sin intervención manual.
+- **Bind for 0.0.0.0:8000 failed: port is already allocated.** Otro
+  programa usa el puerto. Detenlo o cambia el número de la izquierda en
+  `ports` de `compose.yaml`.
+- **`/salud` dice "sin clave".** Es normal si no definiste
+  GEMINI_API_KEY en `.env`. Si la definiste, recrea los contenedores con
+  `docker compose up -d`.
+- **La interfaz responde 502.** La API no está disponible: mira
+  `docker compose logs api`.
+
+## Verificación cruzada
+
+El registro de la revisión de un par está en
+`docs/verificacion_cruzada.md`.

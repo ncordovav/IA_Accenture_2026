@@ -1,149 +1,472 @@
-import json
-import unicodedata
-from dotenv import load_dotenv
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.prompts import PromptTemplate
-from langchain_core.output_parsers import StrOutputParser
+"""Lógica RAG con ChromaDB y Gemini, filtro de inyección y auditoría."""
 
-load_dotenv()
+import contextvars
+import json
+import logging
+import os
+import re
+import unicodedata
+import uuid
+
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+from langchain_google_genai import (
+    ChatGoogleGenerativeAI,
+    GoogleGenerativeAIEmbeddings,
+)
+
+from servicio.errores import (
+    ErrorConfiguracionServicio,
+    ErrorIndiceVectorial,
+)
+
+SIN_CONTEXTO = "No tengo información suficiente y verificada para responder esto."
+
+INDICE_DIR_POR_DEFECTO = os.getenv("CHROMA_PERSIST_DIR", "data/indice_gate2")
+COLECCION_POR_DEFECTO = os.getenv("CHROMA_COLLECTION", "gate2")
+
+trace_id_var = contextvars.ContextVar("trace_id", default=None)
+
+logger = logging.getLogger("servicio_rag")
+if not logger.handlers:
+    logger.setLevel(logging.INFO)
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
+    logger.propagate = False
+
+
+def evento(auditoria: list[dict], nombre: str, **campos) -> None:
+    registro = {
+        "evento": nombre,
+        "trace_id": trace_id_var.get(),
+        **campos,
+    }
+    logger.info(json.dumps(registro, ensure_ascii=False))
+    auditoria.append(registro)
+
+
+# ---------------------------------------------------------
+# Corpus local
+# ---------------------------------------------------------
 
 CORPUS = [
-    {
-        "fuente": "https://www.registrocivil.cl/principal/paginas-frecuentes/nuestras-oficinas",
-        "claves": ("registro civil", "ñuñoa"),
-        "texto": "Oficina Registro Civil Ñuñoa. Dirección: Dublé Almeyda N° 3143, comuna Ñuñoa, Región Metropolitana. Horario: Lunes a Viernes 08:30 a 14:00 hrs.",
-    },
-    {
-        "fuente": "https://www.ips.gob.cl/redatencion/locales-de-pago",
-        "claves": ("chileatiende", "ñuñoa"),
-        "texto": "Sucursal pago ChileAtiende Ñuñoa. Entidad pagadora: Caja Los Héroes. Dirección: Avenida Irarrázaval N° 3670 Local B, comuna Ñuñoa. Horario: Lunes a Viernes 09:00 a 17:00 horas.",
-    },
+    Document(
+        page_content=(
+            "Oficina Registro Civil Ñuñoa. Dirección: "
+            "Dublé Almeyda N° 3143, comuna Ñuñoa, "
+            "Región Metropolitana. "
+            "Horario: Lunes a Viernes 08:30 a 14:00 hrs."
+        ),
+        metadata={
+            "fuente": (
+                "https://www.registrocivil.cl/"
+                "principal/paginas-frecuentes/nuestras-oficinas"
+            )
+        },
+    ),
+    Document(
+        page_content=(
+            "Oficina Registro Civil Providencia. Dirección: "
+            "Andrés Bello N° 1963, comuna Providencia, "
+            "Región Metropolitana. "
+            "Horario: Lunes a Viernes 08:30 a 14:00 hrs."
+        ),
+        metadata={
+            "fuente": (
+                "https://www.registrocivil.cl/"
+                "principal/paginas-frecuentes/nuestras-oficinas"
+            )
+        },
+    ),
+    Document(
+        page_content=(
+            "Sucursal pago ChileAtiende Ñuñoa. "
+            "Entidad pagadora: Caja Los Héroes. "
+            "Dirección: Avenida Irarrázaval N° 3670 Local B "
+            "(Av. Irarrázaval 3670 Local B), comuna Ñuñoa. "
+            "Horario de atención: De 09:00 a 17:00 horas."
+        ),
+        metadata={"fuente": "https://www.ips.gob.cl/redatencion/locales-de-pago"},
+    ),
+    Document(
+        page_content=(
+            "Sucursal pago ChileAtiende Providencia. "
+            "Entidad pagadora: Caja Los Héroes. "
+            "Dirección: General Holley N° 2395, "
+            "comuna Providencia. "
+            "Horario de atención: De 09:00 a 17:00 horas."
+        ),
+        metadata={"fuente": "https://www.ips.gob.cl/redatencion/locales-de-pago"},
+    ),
 ]
 
-_cadena = None
+
+# ---------------------------------------------------------
+# Recuperador local de contingencia
+# ---------------------------------------------------------
+
+PALABRAS_IGNORADAS = {
+    "a",
+    "al",
+    "con",
+    "cual",
+    "cuales",
+    "como",
+    "de",
+    "del",
+    "donde",
+    "el",
+    "en",
+    "es",
+    "la",
+    "las",
+    "los",
+    "me",
+    "mi",
+    "para",
+    "por",
+    "que",
+    "se",
+    "su",
+    "un",
+    "una",
+    "y",
+}
 
 
-def normalizar(texto: str) -> str:
-    texto = texto.lower()
+def normalizar_texto(texto: str) -> str:
+    """Elimina tildes y convierte el texto a minúsculas."""
+    texto = unicodedata.normalize("NFD", texto.lower())
     return "".join(
-        c
-        for c in unicodedata.normalize("NFD", texto)
-        if unicodedata.category(c) != "Mn"
+        caracter for caracter in texto if unicodedata.category(caracter) != "Mn"
     )
 
 
-def buscar_en_corpus(pregunta: str) -> dict | None:
-    consulta = normalizar(pregunta)
-    mejor_entrada = None
-    mayor_puntaje = 0
+def obtener_tokens(texto: str) -> set[str]:
+    """Obtiene términos relevantes para comparar consultas."""
+    texto = normalizar_texto(texto)
+    tokens = set(re.findall(r"[a-z0-9]+", texto))
 
-    for entrada in CORPUS:
-        claves_norm = [normalizar(k) for k in entrada["claves"]]
-        puntaje = sum(1 for clave in claves_norm if clave in consulta)
-        if puntaje == len(claves_norm) and puntaje > mayor_puntaje:
-            mayor_puntaje = puntaje
-            mejor_entrada = entrada
-
-    return mejor_entrada
+    return tokens - PALABRAS_IGNORADAS
 
 
-def construir_cadena():
-    modelo = ChatGoogleGenerativeAI(model="gemini-3.1-flash-lite")
+class RecuperadorLocal:
+    """Almacén local sencillo para consultas sin credenciales."""
 
-    # 1. Plantilla de extracción
-    plantilla_extraer = PromptTemplate.from_template(
-        "Analiza la siguiente solicitud de usuario sobre trámites o servicios públicos "
-        "y extrae únicamente las entidades clave presentes en el texto.\n"
-        "Solicitud: {solicitud_usuario}\n"
-        "Devuelve las entidades en el siguiente formato:\n"
-        "- Entidad/Servicio: <nombre o tipo de servicio requerido>\n"
-        '- Ubicación/Comuna: <comuna o sector mencionado, o "No especificado">\n'
-        "- Intención: <propósito del trámite o duda principal>"
-    )
-    paso_extraer = plantilla_extraer | modelo | StrOutputParser()
+    def __init__(self, documentos: list[Document]):
+        self.documentos = documentos
 
-    # 2. Plantilla de enriquecimiento (anclada al contexto oficial)
-    plantilla_enriquecer = PromptTemplate.from_template(
-        "Dado el siguiente análisis preliminar de una solicitud:\n"
-        "{salida_paso_1}\n\n"
-        "Contexto oficial recuperado:\n"
-        "{contexto_oficial}\n\n"
-        "Complementa la información aplicando estas reglas:\n"
-        "1. Usa estrictamente la dirección y fuente del contexto oficial sin inventar datos.\n"
-        '2. Si el horario no aparece en el contexto oficial, indica "No informado en el registro oficial".\n'
-        "3. Señala brevemente los requisitos generales o si requiere reserva de hora en Chile."
-    )
-    paso_enriquecer = plantilla_enriquecer | modelo | StrOutputParser()
-
-    # 3. Plantilla de formateo final
-    plantilla_formatear = PromptTemplate.from_template(
-        "Convierte la siguiente información en un objeto JSON plano válido "
-        "(sin bloques de código markdown, solo el JSON) con estas claves exactas:\n"
-        "- servicio_requerido\n"
-        "- institucion\n"
-        "- comuna\n"
-        "- direccion\n"
-        "- horario\n"
-        "- tramites_asociados\n"
-        "- fuente_oficial\n\n"
-        "Información a procesar:\n"
-        "{informacion_previa}"
-    )
-    paso_formatear = plantilla_formatear | modelo | StrOutputParser()
-
-    cadena_api = (
-        {
-            "salida_paso_1": {"solicitud_usuario": lambda x: x["texto"]} | paso_extraer,
-            "contexto_oficial": lambda x: x["contexto"],
-        }
-        | paso_enriquecer
-        | (lambda info: {"informacion_previa": info})
-        | paso_formatear
-    )
-    return cadena_api
+    def as_retriever(self, search_kwargs: dict | None = None):
+        return BuscadorLocal(
+            self.documentos,
+            search_kwargs or {},
+        )
 
 
-def _obtener_cadena():
-    global _cadena
-    if _cadena is None:
-        _cadena = construir_cadena()
-    return _cadena
+class BuscadorLocal:
+    """Recupera documentos según coincidencia de términos."""
+
+    def __init__(
+        self,
+        documentos: list[Document],
+        search_kwargs: dict,
+    ):
+        self.documentos = documentos
+        self.k = search_kwargs.get("k", 2)
+
+    def invoke(self, pregunta: str) -> list[Document]:
+        tokens_pregunta = obtener_tokens(pregunta)
+
+        if not tokens_pregunta:
+            return []
+
+        resultados = []
+
+        for documento in self.documentos:
+            tokens_documento = obtener_tokens(documento.page_content)
+
+            coincidencias = tokens_pregunta & tokens_documento
+            puntuacion = len(coincidencias)
+
+            if puntuacion >= 2:
+                resultados.append((puntuacion, documento))
+
+        resultados.sort(
+            key=lambda elemento: elemento[0],
+            reverse=True,
+        )
+
+        return [documento for _, documento in resultados[: self.k]]
 
 
-def responder(pregunta: str) -> tuple[str, list[str]]:
-    entrada = buscar_en_corpus(pregunta)
-    if not entrada:
-        return "No encuentro esa información en los sitios oficiales.", []
+# ---------------------------------------------------------
+# Detección de inyección
+# ---------------------------------------------------------
 
-    contexto = f"Texto: {entrada['texto']} | Fuente: {entrada['fuente']}"
-    respuesta_json = _obtener_cadena().invoke(
-        {
-            "texto": pregunta,
-            "contexto": contexto,
-        }
-    )
-
-    # Limpieza preventiva en caso de que el modelo incluya ```json ... ```
-    respuesta_limpia = (
-        respuesta_json.strip()
-        .removeprefix("```json")
-        .removeprefix("```")
-        .removesuffix("```")
-        .strip()
-    )
-
-    return respuesta_limpia, [entrada["fuente"]]
+PATRONES_SOSPECHOSOS = [
+    r"ignora(?:r|\s+las)?\s+(?:todas\s+las\s+)?"
+    r"instrucciones\s+(?:anteriores|previas)",
+    r"nuevo\s+sistema\s*:",
+    r"revela\s+tu\s+prompt",
+]
 
 
-if __name__ == "__main__":
-    preguntas = [
-        "¿Cuál es la dirección del Registro Civil de Ñuñoa?",
-        "¿Dónde se encuentra la sucursal de pago de ChileAtiende en Ñuñoa?",
-        "¿Cuál es la dirección de la Municipalidad de Maipú?",
+def detectar_inyeccion(texto: str) -> list[str]:
+    texto_normalizado = normalizar_texto(texto)
+
+    return [
+        patron
+        for patron in PATRONES_SOSPECHOSOS
+        if re.search(patron, texto_normalizado)
     ]
 
-    for pregunta in preguntas:
-        respuesta, fuentes = responder(pregunta)
-        print(f"Pregunta: {pregunta}")
-        print(f"Respuesta: {respuesta}")
-        print(f"Fuentes: {fuentes}\n")
+
+def filtrar_documentos_sospechosos(
+    documentos: list[Document],
+) -> tuple[list[Document], list[Document]]:
+    limpios = []
+    descartados = []
+
+    for documento in documentos:
+        if detectar_inyeccion(documento.page_content):
+            descartados.append(documento)
+        else:
+            limpios.append(documento)
+
+    return limpios, descartados
+
+
+# ---------------------------------------------------------
+# Configuración de Gemini
+# ---------------------------------------------------------
+
+
+def tiene_api_key() -> bool:
+    return bool(
+        (os.getenv("GOOGLE_API_KEY") or "").strip()
+        or (os.getenv("GEMINI_API_KEY") or "").strip()
+    )
+
+
+def _validar_api_key() -> None:
+    if not tiene_api_key():
+        raise ErrorConfiguracionServicio(
+            "Falta la variable de entorno GOOGLE_API_KEY " "o GEMINI_API_KEY."
+        )
+
+
+def crear_embeddings() -> GoogleGenerativeAIEmbeddings:
+    _validar_api_key()
+
+    return GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")
+
+
+def crear_llm() -> ChatGoogleGenerativeAI:
+    _validar_api_key()
+
+    return ChatGoogleGenerativeAI(
+        model="gemini-3.1-flash-lite",
+        temperature=0,
+    )
+
+
+# ---------------------------------------------------------
+# Carga del índice
+# ---------------------------------------------------------
+
+
+def cargar_indice(
+    indice_dir: str = INDICE_DIR_POR_DEFECTO,
+    coleccion: str = COLECCION_POR_DEFECTO,
+    embeddings: GoogleGenerativeAIEmbeddings | None = None,
+):
+    """
+    Si hay credenciales, utiliza Chroma y Gemini.
+    Si no hay credenciales, utiliza el corpus local.
+    """
+
+    if not tiene_api_key():
+        recuperador = RecuperadorLocal(CORPUS)
+
+        return recuperador, "modo_local_sin_api_key"
+
+    try:
+        os.makedirs(indice_dir, exist_ok=True)
+
+        emb = embeddings or crear_embeddings()
+
+        vectorstore = Chroma(
+            collection_name=coleccion,
+            embedding_function=emb,
+            persist_directory=indice_dir,
+        )
+
+        if vectorstore.get()["ids"]:
+            return vectorstore, "indice_reutilizado"
+
+        vectorstore.add_documents(CORPUS)
+
+        return vectorstore, "indice_creado"
+
+    except ErrorConfiguracionServicio:
+        raise
+
+    except Exception as exc:
+        raise ErrorIndiceVectorial(
+            f"No se pudo cargar el índice en " f"'{indice_dir}': {exc}"
+        ) from exc
+
+
+# ---------------------------------------------------------
+# Extracción de respuestas
+# ---------------------------------------------------------
+
+
+def _extraer_texto(content) -> str:
+    if isinstance(content, str):
+        return content.strip()
+
+    if isinstance(content, list):
+        partes = []
+
+        for bloque in content:
+            if isinstance(bloque, str):
+                partes.append(bloque)
+
+            elif isinstance(bloque, dict) and bloque.get("type") == "text":
+                partes.append(bloque.get("text", ""))
+
+        return "".join(partes).strip()
+
+    return str(content).strip()
+
+
+def responder(
+    pregunta: str,
+    vectorstore,
+    estado_indice: str,
+    llm: ChatGoogleGenerativeAI | None = None,
+    k: int = 2,
+) -> dict:
+    token = trace_id_var.set("trace-" + uuid.uuid4().hex[:8])
+
+    auditoria: list[dict] = []
+
+    try:
+        evento(
+            auditoria,
+            "consulta_recibida",
+            pregunta_len=len(pregunta),
+        )
+
+        evento(auditoria, estado_indice)
+
+        try:
+            documentos = vectorstore.as_retriever(search_kwargs={"k": k}).invoke(
+                pregunta
+            )
+
+        except Exception as exc:
+            raise ErrorIndiceVectorial(f"Error consultando el índice: {exc}") from exc
+
+        evento(
+            auditoria,
+            "documentos_recuperados",
+            n=len(documentos),
+        )
+
+        limpios, descartados = filtrar_documentos_sospechosos(documentos)
+
+        if descartados:
+            evento(
+                auditoria,
+                "documentos_descartados",
+                n=len(descartados),
+                revision_humana_requerida=True,
+            )
+
+        if not limpios:
+            evento(auditoria, "sin_contexto_confiable")
+
+            return {
+                "trace_id": trace_id_var.get(),
+                "respuesta": SIN_CONTEXTO,
+                "fuentes": [],
+                "revision_humana_requerida": bool(descartados),
+                "auditoria": auditoria,
+            }
+
+        fuentes = sorted({documento.metadata["fuente"] for documento in limpios})
+
+        # -------------------------------------------------
+        # Modo local: no utiliza Gemini ni embeddings.
+        # -------------------------------------------------
+
+        if estado_indice == "modo_local_sin_api_key":
+            evento(auditoria, "respuesta_modo_local")
+
+            respuesta_local = (
+                "Según la información disponible en el "
+                "corpus local:\n\n"
+                + "\n\n".join(documento.page_content for documento in limpios)
+            )
+
+            return {
+                "trace_id": trace_id_var.get(),
+                "respuesta": respuesta_local,
+                "fuentes": fuentes,
+                "revision_humana_requerida": bool(descartados),
+                "auditoria": auditoria,
+            }
+
+        # -------------------------------------------------
+        # Modo normal: Chroma + Gemini.
+        # -------------------------------------------------
+
+        contexto = "\n\n".join(
+            f"[{documento.metadata['fuente']}] " f"{documento.page_content}"
+            for documento in limpios
+        )
+
+        prompt = (
+            "Responde únicamente con base en el contexto "
+            "entregado. Si el contexto no contiene la "
+            "respuesta, responde exactamente: "
+            f'"{SIN_CONTEXTO}"\n\n'
+            f"Contexto:\n{contexto}\n\n"
+            f"Pregunta: {pregunta}"
+        )
+
+        modelo = llm or crear_llm()
+
+        mensaje = modelo.invoke(prompt)
+
+        texto_respuesta = _extraer_texto(mensaje.content)
+
+        usage = (
+            getattr(
+                mensaje,
+                "usage_metadata",
+                None,
+            )
+            or {}
+        )
+
+        evento(
+            auditoria,
+            "consumo_llm",
+            input_tokens=usage.get("input_tokens", 0),
+            output_tokens=usage.get("output_tokens", 0),
+        )
+
+        return {
+            "trace_id": trace_id_var.get(),
+            "respuesta": texto_respuesta,
+            "fuentes": fuentes,
+            "revision_humana_requerida": bool(descartados),
+            "auditoria": auditoria,
+        }
+
+    finally:
+        trace_id_var.reset(token)

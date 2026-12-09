@@ -20,7 +20,12 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Servicio RAG", lifespan=lifespan)
+app = FastAPI(
+    title="Servicio RAG",
+    version="0.1.0",
+    description="Responde consultas sobre servicios públicos en Ñuñoa con sus fuentes.",
+    lifespan=lifespan,
+)
 registrar_manejadores_errores(app)
 
 

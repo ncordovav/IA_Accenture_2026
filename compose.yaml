@@ -1,0 +1,43 @@
+name: asistente-soporte
+
+services:
+  api:
+    build: .
+    image: asistente-soporte/api:0.3
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ENTORNO: ${ENTORNO:-desarrollo}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/docs')\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  interfaz:
+    build:
+      context: .
+      dockerfile: interfaz/Dockerfile
+    image: asistente-soporte/interfaz:0.1
+    environment:
+      API_URL: http://api:8000
+      PYTHONPATH: /app
+    ports:
+      - "8080:8000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; r=urllib.request.urlopen('http://localhost:8000/salud', timeout=3); assert r.status == 200"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
