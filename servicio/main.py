@@ -11,12 +11,18 @@ from servicio.logica import cargar_indice, responder
 
 from typing import Annotated
 
-
+"""
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     vectorstore, estado_indice = cargar_indice()
     app.state.vectorstore = vectorstore
     app.state.estado_indice = estado_indice
+    yield
+"""
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     yield
 
 
@@ -46,18 +52,10 @@ def salud():
     summary="Consultar información sobre servicios públicos en la Región Metropolitana (Ñuñoa)",
 )
 def consultar(payload: Consulta, request: Request) -> Respuesta:
-    resultado = responder(
-        payload.pregunta,
-        request.app.state.vectorstore,
-        request.app.state.estado_indice,
-    )
+
+    resultado = responder(payload.pregunta)
     return Respuesta(**resultado)
 
-
-"""
-@app.get("/consultas")
-async def obtener_consultas(): ...
-"""
 
 ERRORES = {
     404: {

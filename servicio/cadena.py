@@ -1,4 +1,5 @@
 import os
+from servicio.contratos import Fragmento, exigir
 
 MANUAL = [
     {
@@ -209,9 +210,21 @@ def empaquetar(texto, fragmentos):
     return texto, fuentes
 
 
+""" Bloque 39 sección 1 
 def ejecutar(pregunta, modelo=None, k=2):
     modelo = modelo or ModeloSimulado()
     fragmentos = recuperar(pregunta, k=k)
     prompt = construir_prompt(pregunta, fragmentos)
     texto = modelo.generar(prompt)
+    return empaquetar(texto, fragmentos)
+"""
+
+
+def ejecutar(pregunta, modelo=None):
+    modelo = modelo or ModeloSimulado()
+    fragmentos = recuperar(pregunta)
+    exigir(list[Fragmento], fragmentos, "recuperar")
+    prompt = construir_prompt(pregunta, fragmentos)
+    texto = modelo.generar(prompt)
+    exigir(str, texto, "generar")
     return empaquetar(texto, fragmentos)
