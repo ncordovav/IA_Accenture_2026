@@ -20,6 +20,8 @@ from servicio.errores import (
     ErrorIndiceVectorial,
 )
 
+from servicio import cadena
+
 SIN_CONTEXTO = "No tengo información suficiente y verificada para responder esto."
 
 INDICE_DIR_POR_DEFECTO = os.getenv("CHROMA_PERSIST_DIR", "data/indice_gate2")
@@ -342,6 +344,29 @@ def _extraer_texto(content) -> str:
     return str(content).strip()
 
 
+def responder(pregunta: str) -> dict:
+    trace_id = "trace-" + uuid.uuid4().hex[:8]
+    auditoria: list[dict] = []
+
+    evento(auditoria, "consulta_recibida", pregunta_len=len(pregunta))
+    texto, fuentes = cadena.ejecutar(pregunta)
+    evento(auditoria, "respuesta_generada", n_fuentes=len(fuentes))
+
+    return {
+        "trace_id": trace_id,
+        "respuesta": texto,
+        "fuentes": fuentes,
+        "revision_humana_requerida": False,
+        "auditoria": auditoria,
+    }
+
+
+"""
+def responder(pregunta):
+    return cadena.ejecutar(pregunta)
+"""
+
+"""
 def responder(
     pregunta: str,
     vectorstore,
@@ -470,3 +495,4 @@ def responder(
 
     finally:
         trace_id_var.reset(token)
+"""
