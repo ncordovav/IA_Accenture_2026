@@ -1,29 +1,33 @@
 from servicio.cadena import construir_prompt
+from servicio.contratos import exigir
+
+# ==============================================================================
+# 1. COMPORTAMIENTO: ¿Hace lo que promete con una entrada normal?
+# ==============================================================================
 
 
-def test_prompt_incluye_pregunta_y_contexto():
+def test_comportamiento_prompt_con_un_fragmento_arma_el_texto_exacto():
+    texto = (
+        "Oficina Registro Civil Ñuñoa. Dirección: Dublé Almeyda N° 3143, comuna Ñuñoa, "
+        "Región Metropolitana. Horario: Lunes a Viernes 08:30 a 14:00 hrs. "
+        "Más información: https://www.registrocivil.cl/principal/paginas-frecuentes/nuestras-oficinas"
+    )
     fragmentos = [
         {
             "fuente": "https://www.registrocivil.cl/principal/paginas-frecuentes/nuestras-oficinas",
-            "texto": (
-                "Oficina Registro Civil Ñuñoa. Dirección: Dublé Almeyda N° 3143, comuna Ñuñoa, "
-                "Región Metropolitana. Horario: Lunes a Viernes 08:30 a 14:00 hrs. "
-                "Más información: https://www.registrocivil.cl/principal/paginas-frecuentes/nuestras-oficinas"
-            ),
+            "texto": texto,
         }
     ]
     pregunta = "¿Cuál es la dirección de la Oficina Registro Civil Ñuñoa?"
-    prompt = construir_prompt(pregunta, fragmentos)
 
-    assert isinstance(prompt, str)
-    assert pregunta in prompt
-    assert (
-        "Oficina Registro Civil Ñuñoa. Dirección: Dublé Almeyda N° 3143, comuna Ñuñoa, Región Metropolitana."
-        in prompt
+    assert construir_prompt(pregunta, fragmentos) == (
+        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        f"Contexto:\n- {texto}\n"
+        f"Pregunta: {pregunta}"
     )
 
 
-def test_prompt_varios_fragmentos_por_lineas():
+def test_comportamiento_prompt_varios_fragmentos_por_lineas():
     texto_1 = (
         "Oficina Registro Civil Ñuñoa. Dirección: Dublé Almeyda N° 3143, comuna Ñuñoa, "
         "Región Metropolitana. Horario: Lunes a Viernes 08:30 a 14:00 hrs. "
@@ -44,20 +48,61 @@ def test_prompt_varios_fragmentos_por_lineas():
             "texto": texto_2,
         },
     ]
-    prompt = construir_prompt("¿Registro Civil y pagos ChileAtiende Ñuñoa?", fragmentos)
+    pregunta = "¿Registro Civil y pagos ChileAtiende Ñuñoa?"
 
-    assert isinstance(prompt, str)
-    lineas_contexto = [ln for ln in prompt.splitlines() if ln.startswith("- ")]
-    assert len(lineas_contexto) == 2
-    assert lineas_contexto[0] == f"- {texto_1}"
-    assert lineas_contexto[1] == f"- {texto_2}"
+    assert construir_prompt(pregunta, fragmentos) == (
+        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        f"Contexto:\n- {texto_1}\n- {texto_2}\n"
+        f"Pregunta: {pregunta}"
+    )
 
 
-def test_prompt_con_contexto_vacio():
+# ==============================================================================
+# 2. CASO LÍMITE: ¿Qué hace en el borde (contexto vacío o pregunta vacía)?
+# ==============================================================================
+
+
+def test_limite_prompt_con_contexto_vacio():
     pregunta = "¿Dónde queda la Municipalidad de Maipú?"
-    prompt = construir_prompt(pregunta, [])
 
-    assert isinstance(prompt, str)
-    assert pregunta in prompt
-    assert "Contexto:" in prompt
-    assert not any(ln.startswith("- ") for ln in prompt.splitlines())
+    assert construir_prompt(pregunta, []) == (
+        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        "Contexto:\n\n"
+        f"Pregunta: {pregunta}"
+    )
+
+
+def test_limite_prompt_con_pregunta_vacia():
+    fragmentos = [
+        {
+            "fuente": "https://www.ips.gob.cl/redatencion/locales-de-pago",
+            "texto": "Sucursal pago ChileAtiende Ñuñoa.",
+        }
+    ]
+
+    assert construir_prompt("", fragmentos) == (
+        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        "Contexto:\n- Sucursal pago ChileAtiende Ñuñoa.\n"
+        "Pregunta: "
+    )
+
+
+# ==============================================================================
+# 3. CONTRATO: ¿Entrega la forma que espera el siguiente componente?
+# ==============================================================================
+
+
+def test_contrato_prompt_es_str_con_secciones_y_sin_filtrar_fuente():
+    fragmentos = [
+        {
+            "fuente": "https://www.ips.gob.cl/redatencion/locales-de-pago",
+            "texto": "Sucursal pago ChileAtiende Ñuñoa.",
+        }
+    ]
+    prompt = construir_prompt("¿Horario ChileAtiende Ñuñoa?", fragmentos)
+
+    exigir(str, prompt, "construir_prompt")
+    assert "Contexto:\n" in prompt
+    assert "\nPregunta:" in prompt
+    # La fuente pertenece a empaquetar(), no debe inyectarse desde el campo 'fuente' al prompt
+    assert "https://www.ips.gob.cl/redatencion/locales-de-pago" not in prompt

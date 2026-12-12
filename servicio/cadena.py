@@ -150,7 +150,7 @@ def recuperar(pregunta, k=2):
             resultados.append({"fuente": entrada["fuente"], "texto": entrada["texto"]})
             # Prueba inyectar defecto D5: el recuperador cambia el nombre de un campo.
             # resultados.append(
-            #    {"fuente": entrada["fuente"], "contenido": entrada["texto"]}
+            #   {"fuente": entrada["fuente"], "contenido": entrada["texto"]}
             # )
 
     return resultados[:k]
@@ -208,16 +208,6 @@ def empaquetar(texto, fragmentos):
             # if True:
             fuentes.append(fuente)
     return texto, fuentes
-
-
-""" Bloque 39 sección 1 
-def ejecutar(pregunta, modelo=None, k=2):
-    modelo = modelo or ModeloSimulado()
-    fragmentos = recuperar(pregunta, k=k)
-    prompt = construir_prompt(pregunta, fragmentos)
-    texto = modelo.generar(prompt)
-    return empaquetar(texto, fragmentos)
-"""
 
 
 def ejecutar(pregunta, modelo=None):
