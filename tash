@@ -1,0 +1,11 @@
+[33mcommit cde46670d9957029426c65a13c08c1b4776a0560[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: ncordovav <ncordovavega@gmail.com>
+Date:   Wed Dec 2 22:51:22 2026 -0300
+
+    Prueba el servicio con casos validos e invalidos: pytest, cliente externo y registro
+
+[33mcommit 8ecd161e89408512eb018ebef85adf6cee49b16d[m
+Author: ncordovav <ncordovavega@gmail.com>
+Date:   Wed Dec 2 16:56:13 2026 -0300
+
+    Agrega tabla de casos y cliente externo de pruebas
