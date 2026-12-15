@@ -101,7 +101,7 @@ ESCENARIOS = [
     },
     {
         "id": "E-10",
-        "categoria": "sin mezcla",
+        "categoria": "control",
         "descripcion": "horario, sin hablar de dirección",
         "pregunta": "¿Cuál es el hoario de atención del Registro Civil de Ñuñoa?",
         "estado": 200,

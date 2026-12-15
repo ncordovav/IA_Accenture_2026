@@ -7,7 +7,6 @@ Uso:
 
 import sys
 import time
-
 import httpx2
 
 from escenarios import ESCENARIOS
