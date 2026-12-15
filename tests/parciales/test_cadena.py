@@ -29,7 +29,7 @@ def test_el_modelo_recibe_el_contexto_recuperado():
         modelo=espia,
     )
     assert (
-        "Sucursal pago ChileAtiende Ñuñoa. Entidad pagadora: Caja Los Héroes. "
+        "Sucursal pago ChileAtiende IPS Ñuñoa. Entidad pagadora: Caja Los Héroes. "
         "Dirección: Avenida Irarrázaval N° 3670 Local B, comuna Ñuñoa. "
         "Horario de atención: De 09:00 a 17:00 horas."
     ) in espia.prompts[0]

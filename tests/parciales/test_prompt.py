@@ -21,7 +21,9 @@ def test_comportamiento_prompt_con_un_fragmento_arma_el_texto_exacto():
     pregunta = "¿Cuál es la dirección de la Oficina Registro Civil Ñuñoa?"
 
     assert construir_prompt(pregunta, fragmentos) == (
-        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        "Responde solo con el contexto. Si no alcanza, dilo. "
+        "Incluye todos los servicios encontrados que sean pertinentes a la pregunta; "
+        "no omitas resultados relevantes aunque pertenezcan a servicios distintos.\n"
         f"Contexto:\n- {texto}\n"
         f"Pregunta: {pregunta}"
     )
@@ -51,7 +53,9 @@ def test_comportamiento_prompt_varios_fragmentos_por_lineas():
     pregunta = "¿Registro Civil y pagos ChileAtiende Ñuñoa?"
 
     assert construir_prompt(pregunta, fragmentos) == (
-        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        "Responde solo con el contexto. Si no alcanza, dilo. "
+        "Incluye todos los servicios encontrados que sean pertinentes a la pregunta; "
+        "no omitas resultados relevantes aunque pertenezcan a servicios distintos.\n"
         f"Contexto:\n- {texto_1}\n- {texto_2}\n"
         f"Pregunta: {pregunta}"
     )
@@ -66,7 +70,9 @@ def test_limite_prompt_con_contexto_vacio():
     pregunta = "¿Dónde queda la Municipalidad de Maipú?"
 
     assert construir_prompt(pregunta, []) == (
-        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        "Responde solo con el contexto. Si no alcanza, dilo. "
+        "Incluye todos los servicios encontrados que sean pertinentes a la pregunta; "
+        "no omitas resultados relevantes aunque pertenezcan a servicios distintos.\n"
         "Contexto:\n\n"
         f"Pregunta: {pregunta}"
     )
@@ -81,7 +87,9 @@ def test_limite_prompt_con_pregunta_vacia():
     ]
 
     assert construir_prompt("", fragmentos) == (
-        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        "Responde solo con el contexto. Si no alcanza, dilo. "
+        "Incluye todos los servicios encontrados que sean pertinentes a la pregunta; "
+        "no omitas resultados relevantes aunque pertenezcan a servicios distintos.\n"
         "Contexto:\n- Sucursal pago ChileAtiende Ñuñoa.\n"
         "Pregunta: "
     )

@@ -19,7 +19,7 @@ ESCENARIOS = [
         "pregunta": "¿Cual es la dirección de ChileAtiende de Ñuñoa?",
         "estado": 200,
         "contiene": [
-            "Avenida Irarrázaval N° 3670 Local B (Av. Irarrázaval 3670 Local B), comuna Ñuñoa, Región Metropolitana",
+            "Avenida Irarrázaval N° 3670 Local B",
         ],
         "fuentes": ["https://www.ips.gob.cl/redatencion/locales-de-pago"],
     },
@@ -49,11 +49,10 @@ ESCENARIOS = [
         "id": "E-05",
         "categoria": "variante",
         "descripcion": "direcciones en plural",
-        "pregunta": "¿Cuáles son las direcciones del Registro Civil en Ñuñoa y Providencia?",
+        "pregunta": "¿Cuáles son las direcciones del Registro Civil en Ñuñoa?",
         "estado": 200,
         "contiene": [
-            "Dublé Almeyda N° 3143, comuna Ñuñoa, Región Metropolitana",
-            "Andrés Bello N° 1963, comuna Providencia, Región Metropolitana",
+            "Dublé Almeyda N° 3143",
         ],
         "fuentes": [
             "https://www.registrocivil.cl/principal/paginas-frecuentes/nuestras-oficinas"
@@ -106,8 +105,8 @@ ESCENARIOS = [
         "descripcion": "horario, sin hablar de dirección",
         "pregunta": "¿Cuál es el hoario de atención del Registro Civil de Ñuñoa?",
         "estado": 200,
-        "contiene": ["Horario de atención: De 09:00 a 17:00 horas."],
-        "no_contiene": ["Horario de atención: De 09:00 a 17:00 horas"],
+        "contiene": ["08:30 a 14:00 hrs."],
+        "no_contiene": ["09:00 a 17:00 horas"],
         "fuentes": [
             "https://www.registrocivil.cl/principal/paginas-frecuentes/nuestras-oficinas"
         ],

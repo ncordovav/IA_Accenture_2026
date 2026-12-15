@@ -28,7 +28,7 @@ MANUAL = [
             "caja los héroes",
         ),
         "texto": (
-            "Sucursal pago ChileAtiende Ñuñoa. Entidad pagadora: Caja Los Héroes. "
+            "Sucursal pago ChileAtiende IPS Ñuñoa. Entidad pagadora: Caja Los Héroes. "
             "Dirección: Avenida Irarrázaval N° 3670 Local B, comuna Ñuñoa. "
             "Horario de atención: De 09:00 a 17:00 horas."
         ),
@@ -58,7 +58,7 @@ MANUAL = [
             "caja los héroes",
         ),
         "texto": (
-            "Sucursal pago ChileAtiende Providencia. Entidad pagadora: Caja Los Héroes. "
+            "Sucursal pago ChileAtiende IPS Providencia. Entidad pagadora: Caja Los Héroes. "
             "Dirección: General Holley N° 2395, comuna Providencia. "
             "Horario de atención: De 09:00 a 17:00 horas."
         ),
@@ -116,7 +116,11 @@ def recuperar(pregunta, k=2):
     comuna = _extraer_comuna(consulta_norm)
 
     menciona_rc = "registro civil" in consulta_norm or "registrocivil" in consulta_norm
-    menciona_ca = "chileatiende" in consulta_norm
+    menciona_ca = (
+        "chile atiende" in consulta_norm
+        or "chileatiende" in consulta_norm
+        or "ips" in consulta_norm
+    )
 
     resultados = []
     for entrada in MANUAL:
@@ -156,28 +160,40 @@ def recuperar(pregunta, k=2):
     return resultados[:k]
 
 
+INSTRUCCION = (
+    "Responde solo con el contexto. Si no alcanza, dilo. "
+    "Incluye todos los servicios encontrados que sean pertinentes a la pregunta; "
+    "no omitas resultados relevantes aunque pertenezcan a servicios distintos."
+)
+
+
 def construir_prompt(pregunta, fragmentos):
     """Arma el texto que se le entrega al modelo."""
     # Prueba inyectar defecto D2: no se pasa contexto al modelo, para ver si responde igual
     # contexto = ""
 
     contexto = "\n".join(f"- {f['texto']}" for f in fragmentos)
-    return (
-        "Responde solo con el contexto. Si no alcanza, dilo.\n"
-        f"Contexto:\n{contexto}\n"
-        f"Pregunta: {pregunta}"
-    )
+    return f"{INSTRUCCION}\n" f"Contexto:\n{contexto}\n" f"Pregunta: {pregunta}"
 
 
 class ModeloSimulado:
-    """Hace de modelo sin red ni clave: usa la primera linea."""
+    """Modelo sin red ni clave: devuelve todos los fragmentos recuperados."""
 
     def generar(self, prompt):
+
+        instruccion, _, resto = prompt.partition("Contexto:\n")
+        contexto, _, _ = resto.partition("\nPregunta:")
+        lineas = [ln[2:] for ln in contexto.splitlines() if ln[:2] == "- "]
+        if not lineas:
+            return SIN_INFORMACION
+        return "\n".join(lineas)
+
+    """ Cambio realizado en Actividad Core bloque 40
         _, _, resto = prompt.partition("Contexto:\n")
         contexto, _, _ = resto.partition("\nPregunta:")
         lineas = [ln[2:] for ln in contexto.splitlines() if ln.startswith("- ")]
         return lineas[0] if lineas else SIN_INFORMACION
-
+    """
     # Prueba inyectar defecto D3: modifica el método generar de ModeloSimulado
     # def generar(self, prompt):
     #    _, _, resto = prompt.partition("Contexto:\n")

@@ -20,7 +20,7 @@ def test_comportamiento_chileatiende_nunoa_trae_su_fragmento():
         "¿Cuál es la dirección de la sucursal de pagos de ChileAtiende en Ñuñoa?"
     )
     assert [f["texto"] for f in fragmentos] == [
-        "Sucursal pago ChileAtiende Ñuñoa. Entidad pagadora: Caja Los Héroes. "
+        "Sucursal pago ChileAtiende IPS Ñuñoa. Entidad pagadora: Caja Los Héroes. "
         "Dirección: Avenida Irarrázaval N° 3670 Local B, comuna Ñuñoa. "
         "Horario de atención: De 09:00 a 17:00 horas."
     ]
@@ -40,7 +40,7 @@ def test_comportamiento_chileatiende_providencia_trae_su_fragmento():
         "¿Cuál es la dirección de la sucursal de pagos de ChileAtiende en Providencia?"
     )
     assert [f["texto"] for f in fragmentos] == [
-        "Sucursal pago ChileAtiende Providencia. Entidad pagadora: Caja Los Héroes. "
+        "Sucursal pago ChileAtiende IPS Providencia. Entidad pagadora: Caja Los Héroes. "
         "Dirección: General Holley N° 2395, comuna Providencia. "
         "Horario de atención: De 09:00 a 17:00 horas."
     ]

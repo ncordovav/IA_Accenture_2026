@@ -27,11 +27,11 @@ def test_comportamiento_modelo_responde_con_el_contexto():
     assert modelo.generar(prompt) == texto_esperado
 
 
-def test_comportamiento_modelo_toma_solo_la_primera_linea_si_hay_varias():
+def test_comportamiento_modelo_devuelve_todas_las_lineas_si_hay_varias():
     modelo = ModeloSimulado()
     primera = "Oficina Registro Civil Ñuñoa. Dirección: Dublé Almeyda N° 3143."
     segunda = (
-        "Sucursal pago ChileAtiende Ñuñoa. Dirección: Avenida Irarrázaval N° 3670."
+        "Sucursal pago ChileAtiende IPS Ñuñoa. Dirección: Avenida Irarrázaval N° 3670."
     )
     fragmentos = [
         {"fuente": "https://www.registrocivil.cl", "texto": primera},
@@ -39,7 +39,7 @@ def test_comportamiento_modelo_toma_solo_la_primera_linea_si_hay_varias():
     ]
     prompt = construir_prompt("¿Oficinas en Ñuñoa?", fragmentos)
 
-    assert modelo.generar(prompt) == primera
+    assert modelo.generar(prompt) == primera + "\n" + segunda
 
 
 # ==============================================================================

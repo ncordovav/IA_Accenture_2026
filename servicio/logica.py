@@ -83,7 +83,7 @@ CORPUS = [
     ),
     Document(
         page_content=(
-            "Sucursal pago ChileAtiende Ñuñoa. "
+            "Sucursal pago ChileAtiende IPS Ñuñoa. "
             "Entidad pagadora: Caja Los Héroes. "
             "Dirección: Avenida Irarrázaval N° 3670 Local B "
             "(Av. Irarrázaval 3670 Local B), comuna Ñuñoa. "
@@ -93,7 +93,7 @@ CORPUS = [
     ),
     Document(
         page_content=(
-            "Sucursal pago ChileAtiende Providencia. "
+            "Sucursal pago ChileAtiende IPS Providencia. "
             "Entidad pagadora: Caja Los Héroes. "
             "Dirección: General Holley N° 2395, "
             "comuna Providencia. "
@@ -359,140 +359,3 @@ def responder(pregunta: str) -> dict:
         "revision_humana_requerida": False,
         "auditoria": auditoria,
     }
-
-
-"""
-def responder(pregunta):
-    return cadena.ejecutar(pregunta)
-"""
-
-"""
-def responder(
-    pregunta: str,
-    vectorstore,
-    estado_indice: str,
-    llm: ChatGoogleGenerativeAI | None = None,
-    k: int = 2,
-) -> dict:
-    token = trace_id_var.set("trace-" + uuid.uuid4().hex[:8])
-
-    auditoria: list[dict] = []
-
-    try:
-        evento(
-            auditoria,
-            "consulta_recibida",
-            pregunta_len=len(pregunta),
-        )
-
-        evento(auditoria, estado_indice)
-
-        try:
-            documentos = vectorstore.as_retriever(search_kwargs={"k": k}).invoke(
-                pregunta
-            )
-
-        except Exception as exc:
-            raise ErrorIndiceVectorial(f"Error consultando el índice: {exc}") from exc
-
-        evento(
-            auditoria,
-            "documentos_recuperados",
-            n=len(documentos),
-        )
-
-        limpios, descartados = filtrar_documentos_sospechosos(documentos)
-
-        if descartados:
-            evento(
-                auditoria,
-                "documentos_descartados",
-                n=len(descartados),
-                revision_humana_requerida=True,
-            )
-
-        if not limpios:
-            evento(auditoria, "sin_contexto_confiable")
-
-            return {
-                "trace_id": trace_id_var.get(),
-                "respuesta": SIN_CONTEXTO,
-                "fuentes": [],
-                "revision_humana_requerida": bool(descartados),
-                "auditoria": auditoria,
-            }
-
-        fuentes = sorted({documento.metadata["fuente"] for documento in limpios})
-
-        # -------------------------------------------------
-        # Modo local: no utiliza Gemini ni embeddings.
-        # -------------------------------------------------
-
-        if estado_indice == "modo_local_sin_api_key":
-            evento(auditoria, "respuesta_modo_local")
-
-            respuesta_local = (
-                "Según la información disponible en el "
-                "corpus local:\n\n"
-                + "\n\n".join(documento.page_content for documento in limpios)
-            )
-
-            return {
-                "trace_id": trace_id_var.get(),
-                "respuesta": respuesta_local,
-                "fuentes": fuentes,
-                "revision_humana_requerida": bool(descartados),
-                "auditoria": auditoria,
-            }
-
-        # -------------------------------------------------
-        # Modo normal: Chroma + Gemini.
-        # -------------------------------------------------
-
-        contexto = "\n\n".join(
-            f"[{documento.metadata['fuente']}] " f"{documento.page_content}"
-            for documento in limpios
-        )
-
-        prompt = (
-            "Responde únicamente con base en el contexto "
-            "entregado. Si el contexto no contiene la "
-            "respuesta, responde exactamente: "
-            f'"{SIN_CONTEXTO}"\n\n'
-            f"Contexto:\n{contexto}\n\n"
-            f"Pregunta: {pregunta}"
-        )
-
-        modelo = llm or crear_llm()
-
-        mensaje = modelo.invoke(prompt)
-
-        texto_respuesta = _extraer_texto(mensaje.content)
-
-        usage = (
-            getattr(
-                mensaje,
-                "usage_metadata",
-                None,
-            )
-            or {}
-        )
-
-        evento(
-            auditoria,
-            "consumo_llm",
-            input_tokens=usage.get("input_tokens", 0),
-            output_tokens=usage.get("output_tokens", 0),
-        )
-
-        return {
-            "trace_id": trace_id_var.get(),
-            "respuesta": texto_respuesta,
-            "fuentes": fuentes,
-            "revision_humana_requerida": bool(descartados),
-            "auditoria": auditoria,
-        }
-
-    finally:
-        trace_id_var.reset(token)
-"""
