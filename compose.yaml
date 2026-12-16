@@ -3,10 +3,13 @@ name: asistente-soporte
 services:
   api:
     build: .
-    image: asistente-soporte/api:0.3
+    image: asistente-soporte/api:0.4
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ENTORNO: ${ENTORNO:-desarrollo}
+      MODELO: ${MODELO:-simulado}
+      PERMITIR_RESPALDO: ${PERMITIR_RESPALDO:-0}
+      
     ports:
       - "8000:8000"
     healthcheck:

@@ -20,7 +20,8 @@ from servicio.errores import (
     ErrorIndiceVectorial,
 )
 
-from servicio import cadena
+from servicio import cadena, respaldo
+from servicio.respaldo import elegir_modelo
 
 SIN_CONTEXTO = "No tengo información suficiente y verificada para responder esto."
 
@@ -349,7 +350,7 @@ def responder(pregunta: str) -> dict:
     auditoria: list[dict] = []
 
     evento(auditoria, "consulta_recibida", pregunta_len=len(pregunta))
-    texto, fuentes = cadena.ejecutar(pregunta)
+    texto, fuentes = cadena.ejecutar(pregunta, respaldo.elegir_modelo())
     evento(auditoria, "respuesta_generada", n_fuentes=len(fuentes))
 
     return {

@@ -5,10 +5,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-15 21:54:48 |
-| Commit del código | bb0cf91 (sin cambios) |
+| Fecha (UTC) | 2026-12-16 02:11:45 |
+| Commit del código | 040571b (con cambios sin confirmar) |
 | Python | 3.13.12 |
-| Imágenes | asistente-soporte/api:0.3 (healthy), asistente-soporte/interfaz:0.1 (healthy) |
+| Imágenes | asistente-soporte/api:0.4 (healthy), asistente-soporte/interfaz:0.1 (healthy) |
 
 ## Componentes
 
@@ -17,12 +17,12 @@
 | Interfaz web | real | contenedor asistente-soporte/interfaz |
 | API | real | contenedor asistente-soporte/api |
 | Recuperación | simulado | manual en memoria (cadena.py) |
-| Modelo | simulado | ModeloSimulado, sin red ni clave |
+| Modelo | respaldo | ModeloRespaldo, porque el modelo real no esta listo |
 
 ## Resultados
 
 - Escenarios: 12 de 12 cumplidos (por la interfaz).
-- Pruebas automáticas: 54 pasan, 0 fallan.
+- Pruebas automáticas: 62 pasan, 4 fallan.
 - Ajustes: 5 iteraciones, 5 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
@@ -47,7 +47,7 @@ Las 12 respuestas llegaron por la interfaz y la API en el primer intento.
 
 ## Qué no se probó
 
-El modelo real: todas las respuestas salen de ModeloSimulado. Tampoco se probó con más de un usuario a la vez.
+El modelo real: todas las respuestas salen de ModeloRespaldo. porque el modelo real no esta listo.
 
 ## Siguiente paso
 

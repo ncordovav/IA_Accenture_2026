@@ -3,22 +3,13 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException, Path
 
-from servicio import config, logica
+from servicio import config, logica, respaldo
 from servicio.errores import registrar, registrar_manejadores_errores
 from servicio.esquemas import Consulta, Respuesta, ErrorRespuesta
 from servicio.logica import cargar_indice, responder
 
 
 from typing import Annotated
-
-"""
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    vectorstore, estado_indice = cargar_indice()
-    app.state.vectorstore = vectorstore
-    app.state.estado_indice = estado_indice
-    yield
-"""
 
 
 @asynccontextmanager
@@ -38,11 +29,17 @@ registrar_manejadores_errores(app)
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
     modelo = "configurado" if config.modelo_configurado() else "sin clave"
-    return {
-        "estado": "ok",
-        "entorno": config.entorno(),
-        "modelo": modelo,
-    }
+    datos = {"entorno": config.entorno(), "modelo": modelo}
+    try:
+        activo = respaldo.elegir_modelo().nombre
+    except respaldo.ModeloNoDisponible as error:
+        datos |= {
+            "estado": "error",
+            "modelo_activo": "ninguno",
+            "motivo": str(error),
+        }
+        return JSONResponse(datos, status_code=503)
+    return {"estado": "ok", "modelo_activo": activo, **datos}
 
 
 @app.post(

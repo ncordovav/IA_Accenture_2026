@@ -36,9 +36,10 @@ COMPONENTES = [
     ),
     ("API", "real", "contenedor asistente-soporte/api"),
     ("Recuperación", "simulado", "manual en memoria (cadena.py)"),
-    ("Modelo", "simulado", "ModeloSimulado, sin red ni clave"),
+    # ("Modelo", "simulado", "ModeloSimulado, sin red ni clave"),
     # ("Datos de pedidos", "simulado", "PEDIDOS en logica.py"),
 ]
+
 
 PARTE_MANUAL = """## Qué se observó
 
@@ -52,6 +53,23 @@ PARTE_MANUAL = """## Qué se observó
 
 [COMPLETAR] Una sola acción concreta para la próxima iteración.
 """
+
+
+def modelo_activo():
+    """Pregunta a la API que modelo atiende: no lo declara el script."""
+    try:
+        datos = httpx2.get(ee.DESTINOS["api"] + "/salud", timeout=5).json()
+    except (httpx2.HTTPError, ValueError):
+        return "desconocido"
+    return datos.get("modelo_activo", "desconocido")
+
+
+DETALLE_MODELO = {
+    "simulado": "ModeloSimulado, sin red ni clave",
+    "respaldo": "ModeloRespaldo, porque el modelo real no esta listo",
+    "real": "modelo real de Gemini",
+    "ninguno": "ningun modelo disponible",
+}
 
 
 def comando(*args):
@@ -117,7 +135,13 @@ def zona_automatica():
         "| Componente | Modo | Detalle |",
         "|---|---|---|",
     ]
-    lineas += [f"| {c} | {m} | {d} |" for c, m, d in COMPONENTES]
+
+    modelo = modelo_activo()
+    detalle = DETALLE_MODELO.get(modelo, "no se pudo consultar")
+    filas = COMPONENTES + [("Modelo", modelo, detalle)]
+    lineas += [f"| {c} | {m} | {d} |" for c, m, d in filas]
+
+    # lineas += [f"| {c} | {m} | {d} |" for c, m, d in COMPONENTES]
     lineas += [
         "",
         "## Resultados",
@@ -131,9 +155,11 @@ def zona_automatica():
         "| Escenario | Categoría | Resultado |",
         "|---|---|---|",
     ]
+
     for r in resultados:
         veredicto = "pasa" if not r["motivos"] else "; ".join(r["motivos"])
         lineas.append(f"| {r['id']} | {r['categoria']} | {veredicto} |")
+
     return "\n".join(lineas)
 
 
@@ -164,6 +190,15 @@ def main():
     REGISTRO.write_text(texto, encoding="utf-8")
     print(f"Registro escrito en {REGISTRO}")
     return 0
+
+
+def modelo_activo():
+    """Pregunta a la API que modelo atiende: no lo declara el script."""
+    try:
+        datos = httpx2.get(ee.DESTINOS["api"] + "/salud", timeout=5).json()
+    except (httpx2.HTTPError, ValueError):
+        return "desconocido"
+    return datos.get("modelo_activo", "desconocido")
 
 
 if __name__ == "__main__":

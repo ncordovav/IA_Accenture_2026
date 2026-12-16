@@ -179,6 +179,8 @@ def construir_prompt(pregunta, fragmentos):
 class ModeloSimulado:
     """Modelo sin red ni clave: devuelve todos los fragmentos recuperados."""
 
+    nombre = "simulado"
+
     def generar(self, prompt):
 
         instruccion, _, resto = prompt.partition("Contexto:\n")
