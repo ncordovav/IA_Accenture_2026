@@ -16,7 +16,6 @@ import sys
 from pathlib import Path
 
 import httpx2
-
 import ejecutar_escenarios as ee
 
 from buscar_secretos import ASIGNACION, CLAVE_GOOGLE
@@ -112,55 +111,6 @@ def iteraciones():
     ]
     conservadas = sum(1 for ln in filas if "| conservar |" in ln)
     return len(filas), conservadas
-
-
-def zona_automatica():
-    resultados = ee.correr("interfaz")
-    cumplidos = sum(1 for r in resultados if not r["motivos"])
-    pasan, fallan = pruebas()
-    hechas, conservadas = iteraciones()
-    ahora = datetime.datetime.now(datetime.timezone.utc)
-    lineas = [
-        "## Ejecución",
-        "",
-        "| Campo | Valor |",
-        "|---|---|",
-        f"| Fecha (UTC) | {ahora:%Y-%m-%d %H:%M:%S} |",
-        f"| Commit del código | {commit_del_codigo()} |",
-        f"| Python | {platform.python_version()} |",
-        f"| Imágenes | {imagenes()} |",
-        "",
-        "## Componentes",
-        "",
-        "| Componente | Modo | Detalle |",
-        "|---|---|---|",
-    ]
-
-    modelo = modelo_activo()
-    detalle = DETALLE_MODELO.get(modelo, "no se pudo consultar")
-    filas = COMPONENTES + [("Modelo", modelo, detalle)]
-    lineas += [f"| {c} | {m} | {d} |" for c, m, d in filas]
-
-    # lineas += [f"| {c} | {m} | {d} |" for c, m, d in COMPONENTES]
-    lineas += [
-        "",
-        "## Resultados",
-        "",
-        f"- Escenarios: {cumplidos} de {len(resultados)} cumplidos "
-        "(por la interfaz).",
-        f"- Pruebas automáticas: {pasan} pasan, {fallan} fallan.",
-        f"- Ajustes: {hechas} iteraciones, {conservadas} conservadas "
-        "(ver docs/bitacora_ajustes.md).",
-        "",
-        "| Escenario | Categoría | Resultado |",
-        "|---|---|---|",
-    ]
-
-    for r in resultados:
-        veredicto = "pasa" if not r["motivos"] else "; ".join(r["motivos"])
-        lineas.append(f"| {r['id']} | {r['categoria']} | {veredicto} |")
-
-    return "\n".join(lineas)
 
 
 def con_forma_de_secreto(texto):

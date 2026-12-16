@@ -5,8 +5,8 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-16 02:11:45 |
-| Commit del código | 040571b (con cambios sin confirmar) |
+| Fecha (UTC) | 2026-12-16 03:06:21 |
+| Commit del código | fb46bd4 (sin cambios) |
 | Python | 3.13.12 |
 | Imágenes | asistente-soporte/api:0.4 (healthy), asistente-soporte/interfaz:0.1 (healthy) |
 
@@ -17,12 +17,12 @@
 | Interfaz web | real | contenedor asistente-soporte/interfaz |
 | API | real | contenedor asistente-soporte/api |
 | Recuperación | simulado | manual en memoria (cadena.py) |
-| Modelo | respaldo | ModeloRespaldo, porque el modelo real no esta listo |
+| Modelo | simulado | ModeloSimulado, sin red ni clave |
 
 ## Resultados
 
 - Escenarios: 12 de 12 cumplidos (por la interfaz).
-- Pruebas automáticas: 62 pasan, 4 fallan.
+- Pruebas automáticas: 66 pasan, 0 fallan.
 - Ajustes: 5 iteraciones, 5 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
@@ -43,12 +43,13 @@
 
 ## Qué se observó
 
-Las 12 respuestas llegaron por la interfaz y la API en el primer intento.
+Las 14 respuestas llegaron por la interfaz y la API en el primer intento.
 
 ## Qué no se probó
 
-El modelo real: todas las respuestas salen de ModeloRespaldo. porque el modelo real no esta listo.
+El modelo real. Esta ejecución corrió con el componente de respaldo del modelo (ModeloSimulado), porque el cliente de Gemini aún no tiene su API Key definida; las 14 respuestas no demuestran cómo se comporta Gemini. Tampoco se probó con más de un usuario a la vez.
 
 ## Siguiente paso
 
-Validar que se obtienen las respuestas correctas para el servicio "ChileAtiende" cuando se consulta usando "Chile Atiende", "IPS", "Caja Los Héroes" (sucursal de pago de beneficios.)
+Integrar el cliente de Gemini, poner CLIENTE_INTEGRADO en True y volver a ejecutar sin PERMITIR_RESPALDO para retirar el respaldo.
+
