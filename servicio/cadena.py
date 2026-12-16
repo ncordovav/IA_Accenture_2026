@@ -122,6 +122,12 @@ def recuperar(pregunta, k=2):
         or "ips" in consulta_norm
     )
 
+    # Una respuesta válida requiere identificar explícitamente un servicio
+    # reconocido y una comuna reconocida. No se debe usar la comuna como
+    # sustituto del servicio solicitado.
+    if not (menciona_rc or menciona_ca) or comuna is None:
+        return []
+
     resultados = []
     for entrada in MANUAL:
         texto_norm = _normalizar(entrada["texto"])

@@ -1,0 +1,14 @@
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> python .\registrar_ejecucion.py
+Registro escrito en docs\registro_ejecucion.md
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> 
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> 
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> python verificar_registro.py
+PASA  REG-1 estructura del registro -> zona automática y tres secciones manuales
+PASA  REG-2 secciones manuales escritas -> las tres secciones están escritas
+PASA  REG-3 commit vigente -> fb46bd4 sigue siendo el código actual
+PASA  REG-4 cifras coherentes con la tabla -> 12 de 12; 66 pruebas pasan
+PASA  REG-5 respaldos declarados -> no se usó ningún respaldo
+PASA  REG-6 sin secretos -> ningún valor con forma de secreto
+
+6 de 6 comprobaciones cumplidas
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> 

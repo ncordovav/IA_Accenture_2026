@@ -1,0 +1,14 @@
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> python verificar_matriz.py
+{"evento": "consulta_recibida", "trace_id": null, "pregunta_len": 50}
+{"evento": "respuesta_generada", "trace_id": null, "n_fuentes": 1}
+{"evento": "consulta_recibida", "trace_id": null, "pregunta_len": 58}
+{"evento": "respuesta_generada", "trace_id": null, "n_fuentes": 1}
+PASA  MAT-1 estructura -> 5 escenarios, los tres tipos
+PASA  MAT-2 esperado claro -> estado y contenido en cada esperado
+FALLA MAT-3 trazabilidad -> imprescindibles sin escenario: ['RF-03',
+      'RF-04', 'RF-05']
+PASA  MAT-4 registro vigente -> registro de la matriz 001918ef016a
+PASA  MAT-5 fallas clasificadas -> ninguna falla
+PASA  MAT-6 sin errores 5xx -> ningun escenario provoca un 5xx
+
+5 de 6 comprobaciones cumplidas

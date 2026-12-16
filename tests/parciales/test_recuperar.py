@@ -46,16 +46,8 @@ def test_comportamiento_chileatiende_providencia_trae_su_fragmento():
     ]
 
 
-def test_comportamiento_respaldo_palabra_clave_sin_servicio_ni_comuna():
-    fragmentos = recuperar("¿Dónde queda la oficina?")
-    assert [f["texto"] for f in fragmentos] == [
-        "Oficina Registro Civil Ñuñoa. Dirección: Dublé Almeyda N° 3143, comuna Ñuñoa, "
-        "Región Metropolitana. Horario: Lunes a Viernes 08:30 a 14:00 hrs. "
-        "Más información: https://www.registrocivil.cl/principal/paginas-frecuentes/nuestras-oficinas",
-        "Oficina Registro Civil Providencia. Dirección: Andrés Bello N° 1963, comuna Providencia,"
-        "Región Metropolitana. Horario: Lunes a Viernes 08:30 a 14:00 hrs. "
-        "Más información: https://www.registrocivil.cl/principal/paginas-frecuentes/nuestras-oficinas",
-    ]
+def test_comportamiento_sin_servicio_ni_comuna_devuelve_lista_vacia():
+    assert recuperar("¿Dónde queda la oficina?") == []
 
 
 # ==============================================================================
@@ -107,3 +99,11 @@ def test_contrato_cada_fragmento_tiene_solo_fuente_y_texto_como_str():
             assert set(fragmento) == {"fuente", "texto"}
             assert "palabras" not in fragmento
             assert all(isinstance(v, str) for v in fragmento.values())
+
+
+def test_tilde_como_signo_suelto_se_trata_como_tilde():
+    # La 'o' seguida de la tilde combinada (\u0301) - forma NFD
+    suelta = "Direccio\u0301n de la sucursal de pago de Chileatiende de Ñuñoa"
+    # La 'ó' como un solo carácter precompuesto (\u00f3) - forma NFC
+    unida = "Direcci\u00f3n de la sucursal de pago de Chileatiende de Ñuñoa"
+    assert recuperar(suelta) == recuperar(unida) != []
