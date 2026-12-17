@@ -346,6 +346,7 @@ def _extraer_texto(content) -> str:
 
 
 def responder(pregunta: str) -> dict:
+    logger.info("consulta: %s", pregunta)
     trace_id = "trace-" + uuid.uuid4().hex[:8]
     auditoria: list[dict] = []
 

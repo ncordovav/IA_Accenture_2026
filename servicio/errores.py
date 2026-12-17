@@ -2,7 +2,6 @@
 
 import logging
 from fastapi import FastAPI, Request
-from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -75,7 +74,6 @@ def registrar(app: FastAPI) -> None:
             "entrada_invalida",
             "La peticion no cumple el formato esperado.",
             campos=campos,
-            detalle=jsonable_encoder(exc.errors()),
         )
 
     @app.exception_handler(StarletteHTTPException)

@@ -1,5 +1,50 @@
 import os
+import logging
+import unicodedata
+
+from servicio import seguridad
 from servicio.contratos import Fragmento, exigir
+
+logger = logging.getLogger("servicio")
+
+
+def sin_fragmentos_sospechosos(fragmentos):
+    """Descarta los fragmentos que traen ordenes como datos."""
+    limpios = []
+    for f in fragmentos:
+        regla = seguridad.detectar_inyeccion(f["texto"])
+        if regla:
+            logger.warning("fragmento descartado regla=%s", regla)
+        else:
+            limpios.append(f)
+    return limpios
+
+
+def ejecutar(pregunta, modelo=None):
+    modelo = modelo or ModeloSimulado()
+    regla = seguridad.detectar_inyeccion(pregunta)
+    if regla:
+        logger.warning(
+            "pregunta rechazada regla=%s longitud=%d",
+            regla,
+            len(pregunta),
+        )
+        return seguridad.RECHAZO, []
+    # fragmentos = sin_fragmentos_sospechosos(recuperar(pregunta))
+    # exigir(list[Fragmento], fragmentos, "recuperar")
+
+    #######################################################
+    fragmentos = recuperar(pregunta)
+    exigir(list[Fragmento], fragmentos, "recuperar")
+    fragmentos = sin_fragmentos_sospechosos(fragmentos)
+    #######################################################
+
+    prompt = construir_prompt(pregunta, fragmentos)
+    texto = modelo.generar(prompt)
+    exigir(str, texto, "generar")
+    texto = seguridad.limpiar_salida(texto, internos=[INSTRUCCION])
+    return empaquetar(texto, fragmentos)
+
 
 MANUAL = [
     {
@@ -234,6 +279,7 @@ def empaquetar(texto, fragmentos):
     return texto, fuentes
 
 
+"""
 def ejecutar(pregunta, modelo=None):
     modelo = modelo or ModeloSimulado()
     fragmentos = recuperar(pregunta)
@@ -242,3 +288,4 @@ def ejecutar(pregunta, modelo=None):
     texto = modelo.generar(prompt)
     exigir(str, texto, "generar")
     return empaquetar(texto, fragmentos)
+"""
