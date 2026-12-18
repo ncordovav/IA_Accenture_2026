@@ -50,7 +50,7 @@ ENTORNO=desarrollo
 Solo hace falta para ejecutar las pruebas o arrancar el servicio sin
 Docker. 
 
-1. **Ubícate en la carpeta del proyecto dentro del repositorio:**
+1. **Ubícate en la carpeta raíz dentro del repositorio:**
    ```bash
    cd repositorio-raiz
    ```
