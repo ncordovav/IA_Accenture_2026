@@ -52,7 +52,7 @@ Docker.
 
 1. **Ubícate en la carpeta del proyecto dentro del repositorio:**
    ```bash
-   cd repositorio-raiz/gate3-proyecto
+   cd repositorio-raiz
    ```
 
 2. **Crea y activa un entorno virtual (recomendado):**
