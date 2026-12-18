@@ -125,14 +125,13 @@ pip install -r requirements-dev.txt
   pequeño y se quiere un resultado repetible, sin red ni claves. El
   costo está en las limitaciones: no distingue el sentido.
 - **Modelo simulado por omisión.** Las pruebas y la demostración no
-  dependen de un servicio externo. El modelo por omisión es `MODELO=simulado` y es el que posibilita trabajar en modo local (sin conexión). El modelo real se activa con `MODELO=real` y, si falta, el servicio falla a la vista (503) en vez de contestar con otro sin avisar. El respaldo solo existe si se
-  permite con `PERMITIR_RESPALDO=1`.
+  dependen de un servicio externo. El modelo por omisión es `MODELO=simulado` y es el que posibilita trabajar en modo local (sin conexión). El modelo real se activa con `MODELO=real` y, si falta, el servicio falla a la vista (503) en vez de contestar con otro sin avisar. El respaldo solo existe si se permite con `PERMITIR_RESPALDO=1`.
 - **Un contrato en cada borde.** La entrada se valida con pydantic y los
   errores tienen siempre la misma forma, sin repetir lo que envió quien
   consulta.
 - **Defensa en capas, no solo un prompt.** Un filtro revisa la entrada,
   otro los fragmentos recuperados y otro la salida; además se descarta
-  la respuesta que no se apoya en el manual. Los registros guardan
+  la respuesta que no se apoya en las fuentes oficiales de cada servicio. Los registros guardan
   longitudes y conteos, nunca el texto de la pregunta.
 - **Dos contenedores.** La interfaz solo llama a la API y no tiene
   acceso al modelo ni a la clave.
@@ -156,7 +155,7 @@ pip install -r requirements-dev.txt
 
 ## Pruebas
 
-Las pruebas se pueden ejecutar desde la carpeta `plantilla-repositorio-base`.
+Las pruebas se pueden ejecutar desde la carpeta raíz del proyecto.
 
 ### Suite automatizada
 
