@@ -6,6 +6,7 @@ Se ejecuta desde la raiz del repositorio.
 """
 
 import re
+import os
 import subprocess
 import sys
 import textwrap
@@ -181,8 +182,18 @@ def version_de_python(texto):
 def pruebas_ejecutan(texto):
     if "python -m pytest -q" not in texto:
         return False, "el README no dice como ejecutar las pruebas"
+    basetemp = Path(".pytest-readme-runs") / f"run-{os.getpid()}"
+    basetemp.parent.mkdir(exist_ok=True)
     r = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-x"],
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-x",
+            "--basetemp",
+            str(basetemp),
+        ],
         capture_output=True,
         text=True,
     )

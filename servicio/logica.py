@@ -25,7 +25,7 @@ from servicio.respaldo import elegir_modelo
 
 SIN_CONTEXTO = "No tengo información suficiente y verificada para responder esto."
 
-INDICE_DIR_POR_DEFECTO = os.getenv("CHROMA_PERSIST_DIR", "data/indice_gate2")
+INDICE_DIR_POR_DEFECTO = os.getenv("CHROMA_PERSIST_DIR", "data/indice_gate3")
 COLECCION_POR_DEFECTO = os.getenv("CHROMA_COLLECTION", "gate2")
 
 trace_id_var = contextvars.ContextVar("trace_id", default=None)

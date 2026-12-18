@@ -7,6 +7,7 @@ from servicio import config, logica, respaldo
 from servicio.errores import registrar, registrar_manejadores_errores
 from servicio.esquemas import Consulta, Respuesta, ErrorRespuesta
 from servicio.logica import cargar_indice, responder
+from fastapi.responses import JSONResponse
 
 
 from typing import Annotated

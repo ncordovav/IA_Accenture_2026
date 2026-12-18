@@ -3,7 +3,7 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8000 \
-    CHROMA_PERSIST_DIR=/app/data/chroma
+    CHROMA_PERSIST_DIR=/app/data/indice_gate3
 
 WORKDIR /app
 COPY requirements.txt .
@@ -13,7 +13,7 @@ COPY servicio/ servicio/
 COPY interfaz/main.py interfaz/main.py
 
 RUN useradd --create-home --uid 10001 app \
-    && mkdir -p /app/data/chroma \
+    && mkdir -p /app/data/indice_gate3 \
     && chown -R app:app /app
 
 EXPOSE 8000

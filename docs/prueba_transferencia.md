@@ -3,7 +3,7 @@
 Fecha: 2026-12-18
 Lector: Ninotschka, en Windows 11
 Meta: llegar a la primera respuesta en 30 minutos o menos y sin preguntas.
-Huella del registro: 4fcebda3969a
+Huella del registro: 8bec30dc0a41
 
 ## Pasadas
 
@@ -20,4 +20,5 @@ Huella del registro: 4fcebda3969a
 | T-02 | 1 | levantar Docker | El archivo README no indicaba que se debia tener instalado Docker Desktop. | documentacion | Correccion de archivo README. | resuelta |
 | T-03 | 1 | levantar Uvicorn | El archivo README no indicaba los comandos para levantar Uvicorn. | documentacion | Correccion de archivo README. | resuelta |
 | T-04 | 1 | verificar que los puestos esten libres | El archivo README no indicaba los comandos para verificar que los puestos esten libres. | documentacion | Correccion de archivo README. | resuelta |
-| T-05 | 1 | consultar una comuna fuera del corpus | El servicio no puede responder con respaldo cuando la comuna o servicio no esta incluido en el corpus. | producto | Se declara como limitacion del alcance del corpus. | declarada |
+| T-05 | 1 | consultar usando un sinonimo | La recuperacion por palabras no reconoce sinonimos del servicio consultado. | producto | Se declara como limitacion de la recuperacion. | declarada |
+| T-06 | 1 | consultar en otro idioma | La recuperacion por palabras no reconoce consultas en otros idiomas. | producto | Se declara como limitacion de la recuperacion. | declarada |

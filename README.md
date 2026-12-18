@@ -1,4 +1,4 @@
-# Programa tu trámite - Asistente de consultas sobre servicios públicos
+# Asistente RAG de consultas sobre servicios públicos
 
 Servicio RAG implementado con FastAPI que responde preguntas sobre direcciones y horarios de atención de servicios
 públicos (Registro Civil y ChileAtiende/IPS) en las comunas de Ñuñoa y
@@ -26,22 +26,20 @@ de las fuentes oficiales de los respectivos servicios.
 
 El corpus local contiene:
 
-- Registro Civil en Ñuñoa, Providencia, Las Condes, La Reina, Peñalolén y Macul.
-- Sucursal de pago ChileAtiende/IPS de Ñuñoa, Providencia, Las Condes, La Reina, Peñalolén y Macul.
-- Fonasa en Ñuñoa, Providencia, Las Condes, La Reina y Peñalolén.
+- Registro Civil  Ñuñoa y Providencia.
+- Sucursal de pago ChileAtiende/IPS de  Ñuñoa y Providencia.
 
-Las fuentes corresponden a URLs oficiales del Registro Civil, ChileAtiende/IPS y Fonasa.
-
+Las fuentes corresponden a URLs oficiales del Registro Civil y ChileAtiende/IPS.
 
 ## Índice vectorial y persistencia
 
-La aplicación utiliza ChromaDB para gestionar el índice vectorial del corpus. El índice se persiste en `data/indice-servicios`, ruta configurada mediante `CHROMA_PERSIST_DIR`.
+La aplicación utiliza ChromaDB para gestionar el índice vectorial del corpus. El índice se persiste en `data/indice_gate3`, ruta configurada mediante `CHROMA_PERSIST_DIR`.
 
 En Docker, esta carpeta se conserva mediante el volumen `chroma_data`, evitando reconstruir el índice en cada reinicio. Cuando el corpus, las coordenadas o las estaciones cambian, el servicio detecta la modificación y actualiza el índice al iniciar.
 
-Con una API key configurada se utilizan embeddings de Gemini para el índice vectorial. Sin API key, la aplicación funciona en modo local mediante recuperación por palabras clave sobre `data/servicios.csv`.
+Con una API key configurada se utilizan embeddings de Gemini para el índice vectorial. Sin API key, la aplicación funciona en modo local mediante recuperación por palabras clave sobre el corpus definido en `servicio/logica.py`.
 
-El modelo de Gemini utilizado para generar las respuestas es `gemini-3.1-flash-lite`. Para crear los embeddings del índice vectorial se utiliza `models/gemini-embedding-001`.
+El modelo de Gemini utilizado para generar las respuestas es `gemini-3.1-flash-lite`. Para crear los embeddings del índice vectorial se utiliza el modelo `gemini-embedding-001`.
 
 
 ## Requisitos
@@ -60,15 +58,19 @@ docker compose version
 netstat -ano | findstr ":8000 :8080"
 ```
 
+## Instalacion
+
+Sigue los pasos de esta seccion para preparar el entorno de desarrollo.
+
 ## Configuración
 
 Sigue estos pasos para clonar y preparar el entorno de desarrollo:
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com/ncordovav/IA_Accenture_2026 prueba-gate1
+   git clone https://github.com/ncordovav/IA_Accenture_2026/
 
-   cd prueba-gate1
+   cd IA_Accenture_2026
    ```
 
 2. **Crear y activar un entorno virtual (Recomendado):**
@@ -103,22 +105,22 @@ Sigue estos pasos para clonar y preparar el entorno de desarrollo:
 
 5. **Configurar las Variables de Entorno:**
 
-- Copia el archivo de ejemplo:
-
-```Powershell
-cp .env.example .env
-```
-
 - Completa los valores en `.env`. El archivo `.env` no se sube a Git.
 
 - `GEMINI_API_KEY` (secreto): clave de la API de Gemini. Puede quedar vacía;
   el servicio arranca y `/salud` dice `"sin clave"`.
 - `ENTORNO` (configuración): `desarrollo` o `produccion`. Por omisión,
   `desarrollo`.
+- `MODELO` (configuracion): `simulado` por omision o `real` para usar el
+  modelo configurado.
+- `PERMITIR_RESPALDO` (configuracion): `0` por omision; usa `1` para
+  permitir el respaldo cuando el modelo real no esta disponible.
 
 ```text
 GEMINI_API_KEY=
 ENTORNO=desarrollo
+MODELO=simulado
+PERMITIR_RESPALDO=0
 ```
 
 ## Cómo arrancar
@@ -170,11 +172,10 @@ docker compose ps
    python verificar_stack.py
    ```
 
-La aplicación incorpora un mapa interactivo georreferenciado de los servicios públicos y estaciones de Metro, el cual se elaboró incorporando las coordenadas geográficas respectivas y utilizando la librería  `folium`. Esta librería crea un documento HTML interactivo con marcadores de servicios públicos, estaciones de Metro y límites comunales. El mapa permite filtrar los marcadores por servicio y comuna, e informa la estación de Metro más cercana. Su disponibilidad requiere `MODELO=real` y una `API key configurada`; en modo simulado (sin API Key válida) permanece oculto.
 
 ## Cómo detener
 
-``pPowershell
+``Powershell
 docker compose down
 ```
 
@@ -264,13 +265,12 @@ python verificar_riesgos.py
 Resultado actual:
 
 ```text
-4 de 6 comprobaciones cumplidas
+5 de 6 comprobaciones cumplidas
 ```
 
 Pendientes:
 
 - `R-03`: la evidencia `python buscar_secretos.py` termina con `NameError` porque `archivos` no está definido.
-- `R-09`: referencia `matriz_modelo:MP-08`, pero la matriz contiene hasta `MP-07`.
 - `RIE-4`: `MP-07` está declarado como limitación en el código, pero no está asociado a ningún riesgo.
 
 El registro se genera con:
@@ -299,45 +299,47 @@ La detección mecánica de fundamentación identifica cifras inventadas, fuentes
 
 ```text
 
-gate3
 servicio/
+├── main.py             Punto de entrada de la API (crear la aplicación, registrar errores y declarar endpoints)
 ├── cadena.py           Recuperación, prompt, modelo simulado y empaquetado
 ├── esquemas.py         Contratos Pydantic
 ├── errores.py          Respuestas uniformes de error
 ├── logica.py           Orquestación de la API y auditoría
 interfaz/
 └── main.py             Aplicación FastAPI
-
+data/
+└── indice_gate3        Chroma DB
 ```
 
-- **Archivos en /data**
+- **Corpus local**
 
-El archivo `servicios.csv` contiene un documento por fila. Sus columnas son:
+El corpus local se define en `servicio/logica.py` y cada documento contiene:
 
-- `id_doc`: identificador numérico único. Debe coincidir con `id_doc` en `coordenadas_corpus.csv` si el documento tendrá marcador en el mapa.
+- `id_doc`: identificador numérico único. D
 - `servicio`: nombre del servicio usado por los filtros y las respuestas.
 - `comuna`: comuna del punto de atención.
 - `page_content`: texto que se entrega al RAG. Incluye dirección y horario cuando corresponda.
 - `fuente`: URL oficial que se muestra como fuente de la respuesta y del mapa.
 
-Para incorporar una nuevo par servicio, comuna, agrega una fila y, si debe aparecer en el mapa, agrega también sus coordenadas en `coordenadas_corpus.csv`. Los documentos sin coordenadas siguen disponibles para consultas del RAG, pero no aparecen como marcadores. Al reiniciar el servicio, se detectará el cambio y se actualizará automáticamente el índice Chroma.
+Para incorporar un nuevo servicio o comuna, agrega un documento al corpus y actualiza la lógica del servicio. Los documentos sin coordenadas siguen disponibles para consultas del RAG, pero no aparecen como marcadores.
 
-## Estaciones de Metro
+## Decisiones y limitaciones
 
-El archivo `estaciones_metro.csv` contiene una estación por fila con estas columnas:
+Las decisiones de arquitectura se detallan en
+[`docs/decisiones.md`](docs/decisiones.md). Las decisiones vigentes son
+`D-01`, `D-02`, `D-03`, `D-04`, `D-05` y `D-06`.
 
-- `nombre`: nombre de la estación.
-- `linea`: línea o combinación de líneas.
-- `comuna`: comuna donde está ubicada.
-- `lat`: latitud decimal.
-- `lon`: longitud decimal.
+Las limitaciones conocidas se registran en
+[`docs/limitaciones.md`](docs/limitaciones.md):
 
-Al agregar o modificar una estación, el servicio la incorporará al mapa y recalculará la estación más cercana de cada servicio cuando se reinicie.
+- `LIM-01`: la recuperacion por palabras puede confundir el sentido.
+- `LIM-02`: no reconoce sinonimos ni consultas en otros idiomas.
+- `LIM-03`: una orden disfrazada con guiones puede evadir el filtro.
+- `LIM-04`: una afirmacion agregada puede requerir revision manual.
+- `LIM-05`: las cifras escritas en letras requieren revision manual.
 
 ## Pendientes conocidos
 
 1. Incorporar a la matriz escenarios trazables para `RF-03`, `RF-04` y `RF-05`.
 2. Corregir o reemplazar la evidencia de `R-03`.
-3. Alinear la referencia `MP-08`/`MP-07` de `R-09`.
-4. Asociar `MP-07` con el riesgo correspondiente.
 
