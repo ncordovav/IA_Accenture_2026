@@ -68,9 +68,10 @@ Sigue estos pasos para clonar y preparar el entorno de desarrollo:
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com/ncordovav/IA_Accenture_2026/gate3-proyecto
+   git clone https://github.com/ncordovav/IA_Accenture_2026.git
+   
+   cd IA_Accenture_2026/gate3-proyecto
 
-   cd gate3-proyecto
    ```
 
 2. **Crear y activar un entorno virtual (Recomendado):**
@@ -287,7 +288,7 @@ docker compose down
 │   └── indice-servicios/       Índice vectorial persistido de ChromaDB
 │
 ├── docs/                     Documentación técnica y de arquitectura
-│   ├── programa_tu_tramite   Video demo
+│   ├── programa_tu_tramite.mp4
 └── tests/                    Pruebas automatizadas del proyecto
 
 ```
