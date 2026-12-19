@@ -1,0 +1,14 @@
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> python -m pytest tests/parciales/test_matriz.py -q
+......                                                                                                     [100%]
+6 passed in 0.04s
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> python -m pytest tests/parciales/test_matriz.py -q -v
+============================================== test session starts ==============================================
+platform win32 -- Python 3.13.12, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base
+plugins: anyio-4.15.1, langsmith-0.14.17
+collected 6 items                                                                                                
+
+tests\parciales\test_matriz.py ......                                                                      [100%]
+
+=============================================== 6 passed in 0.05s ===============================================
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> 

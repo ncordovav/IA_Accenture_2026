@@ -1,0 +1,9 @@
+.git
+.venv
+.venv-viejo
+__pycache__
+*.pyc
+.env
+data/indice-servicios
+tests
+docs

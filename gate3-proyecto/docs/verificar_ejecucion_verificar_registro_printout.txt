@@ -1,0 +1,17 @@
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> py .\verificar_ejecucion.py
+PASA  EJE-1 escenarios completos -> 12 escenarios en 6 categorias
+PASA  EJE-2 bitácora de ajustes -> 5 iteraciones, 5 con mejora conservada
+PASA  EJE-3 la solución responde -> la interfaz y la API responden en /salud
+PASA  EJE-4 los escenarios se cumplen -> 12 de 12 escenarios cumplidos
+PASA  EJE-5 repetible y coherente con la bitácora -> dos corridas iguales; 12 de 12 como en la bitácora
+
+5 de 5 comprobaciones cumplidas
+(venv) PS C:\Cursos\Becas\Skillnest\IA_Accenture_2026\plantilla-repositorio-base> python verificar_registro.py                                            
+PASA  REG-1 estructura del registro -> zona automática y tres secciones manuales
+PASA  REG-2 secciones manuales escritas -> las tres secciones están escritas
+PASA  REG-3 commit vigente -> fb46bd4 sigue siendo el código actual
+PASA  REG-4 cifras coherentes con la tabla -> 12 de 12; 66 pruebas pasan
+PASA  REG-5 respaldos declarados -> no se usó ningún respaldo
+PASA  REG-6 sin secretos -> ningún valor con forma de secreto
+
+6 de 6 comprobaciones cumplidas
